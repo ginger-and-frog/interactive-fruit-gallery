@@ -1,0 +1,592 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Interactive 3D Gallery</title>
+
+  <!-- Three.js library -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: #000000;
+      color: #f3f0e9;
+      font-family: Calibri, Ariel;
+      min-height: 100vh;
+    }
+
+    header {
+      text-align: center;
+      padding: 45px 20px 25px;
+    }
+
+    .eyebrow {
+      font-size: 10px;
+      letter-spacing: 4px;
+      color: #d2a9a9;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-family: Calibri, Arial;
+      font-size: clamp(30px, 6vw, 52px);
+      font-weight: normal;
+      margin-bottom: 12px;
+    }
+
+    .subtitle {
+      color: #aaa99f;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    main {
+      width: min(900px, 92%);
+      margin: 20px auto 60px;
+    }
+
+    .viewer {
+      position: relative;
+      width: 100%;
+      height: min(65vh, 550px);
+      min-height: 320px;
+      background: radial-gradient(
+        circle at center,
+        #292b25 0%,
+        #191a17 65%,
+        #131411 100%
+      );
+      border: 1px solid #393a32;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    #model-container {
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    #model-container:active {
+      cursor: grabbing;
+    }
+
+    #model-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    #status {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 25px;
+      text-align: center;
+      color: #c8c5b9;
+      font-size: 13px;
+      pointer-events: none;
+      line-height: 1.7;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin: 25px 0;
+    }
+
+    button {
+      background: transparent;
+      color: #e9e6dc;
+      border: 1px solid #57584d;
+      padding: 13px 24px;
+      border-radius: 3px;
+      font-size: 11px;
+      letter-spacing: 1.5px;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+
+    button:hover {
+      background: #d8d1bb;
+      color: #171813;
+      border-color: #d8d1bb;
+    }
+
+    button.active {
+      background: #d8d1bb;
+      color: #171813;
+      border-color: #d8d1bb;
+    }
+
+    .reset {
+      display: block;
+      margin: 0 auto;
+      padding: 10px 20px;
+      font-size: 10px;
+    }
+
+    .instructions {
+      text-align: center;
+      margin-top: 35px;
+      color: #99998f;
+      font-size: 11px;
+      line-height: 2;
+      letter-spacing: 1px;
+    }
+
+    footer {
+      text-align: center;
+      padding: 25px;
+      color: #6f7067;
+      font-size: 10px;
+      letter-spacing: 2px;
+      border-top: 1px solid #303128;
+    }
+
+    @media (max-width: 500px) {
+      header {
+        padding-top: 35px;
+      }
+
+      .viewer {
+        min-height: 300px;
+        height: 55vh;
+      }
+
+      button {
+        padding: 12px 15px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+
+    <p class="subtitle">
+      imagine the fruite are like 3 foot tall<br>
+      and also, the large trash bin turned composter is very make-shift and not very good looking, but it is functional and works well for composting
+    </p>
+  </header>
+
+  <main>
+
+    <div class="viewer">
+      <div id="model-container"></div>
+      <div id="status">Loading your 3D gallery...</div>
+    </div>
+
+    <div class="controls">
+      <button id="fruit-btn" class="active">
+        FRUITS MODEL
+      </button>
+
+      <button id="best-btn">
+        MODEL BEST
+      </button>
+    </div>
+
+    <button class="reset" id="reset-btn">
+      ↻ &nbsp; RESET VIEW
+    </button>
+
+    <div class="instructions">
+      drag to turn and rotate &nbsp; · &nbsp;
+      scroll to zoom
+    </div>
+
+  </main>
+
+  <footer>
+    Biffa project
+  </footer>
+
+  <script type="module">
+
+    import * as THREE from "three";
+
+    import { OrbitControls }
+      from "three/addons/controls/OrbitControls.js";
+
+    import { STLLoader }
+      from "three/addons/loaders/STLLoader.js";
+
+
+    // ---------------------------------
+    // 1. SET UP THE SCENE
+    // ---------------------------------
+
+    const container =
+      document.getElementById("model-container");
+
+    const status =
+      document.getElementById("status");
+
+    const scene = new THREE.Scene();
+
+    scene.background = new THREE.Color(0x191a17);
+
+
+    // ---------------------------------
+    // 2. SET UP THE CAMERA
+    // ---------------------------------
+
+    const camera = new THREE.PerspectiveCamera(
+      45,
+      container.clientWidth / container.clientHeight,
+      0.01,
+      10000
+    );
+
+    camera.position.set(4, 3, 5);
+
+
+    // ---------------------------------
+    // 3. SET UP THE RENDERER
+    // ---------------------------------
+
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: false
+    });
+
+    renderer.setPixelRatio(
+      Math.min(window.devicePixelRatio, 2)
+    );
+
+    renderer.setSize(
+      container.clientWidth,
+      container.clientHeight
+    );
+
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+
+    renderer.toneMappingExposure = 1.2;
+
+    container.appendChild(renderer.domElement);
+
+
+    // ---------------------------------
+    // 4. LIGHTING
+    // ---------------------------------
+
+    const ambientLight = new THREE.AmbientLight(
+      0xffffff,
+      1.5
+    );
+
+    scene.add(ambientLight);
+
+
+    const mainLight = new THREE.DirectionalLight(
+      0xffffff,
+      3
+    );
+
+    mainLight.position.set(5, 8, 6);
+
+    scene.add(mainLight);
+
+
+    const fillLight = new THREE.DirectionalLight(
+      0xffe4c4,
+      1.5
+    );
+
+    fillLight.position.set(-5, 2, -4);
+
+    scene.add(fillLight);
+
+
+    // ---------------------------------
+    // 5. ROTATION AND ZOOM CONTROLS
+    // ---------------------------------
+
+    const controls = new OrbitControls(
+      camera,
+      renderer.domElement
+    );
+
+    controls.enableDamping = true;
+
+    controls.dampingFactor = 0.06;
+
+    controls.enableZoom = true;
+
+    controls.enablePan = false;
+
+    controls.autoRotate = false;
+
+
+    // ---------------------------------
+    // 6. LOAD STL FILES
+    // ---------------------------------
+
+    const loader = new STLLoader();
+
+    let currentMesh = null;
+
+    let currentRequest = 0;
+
+    let currentModel = null;
+
+    const models = {
+      fruits: {
+        name: "Fruits Model",
+        path: "models/fruits%20model.stl"
+      },
+
+      best: {
+        name: "Model Best",
+        path: "models/model%20best.stl"
+      }
+    };
+
+
+    // ---------------------------------
+    // 7. FIT MODEL TO CAMERA
+    // ---------------------------------
+
+    function fitCamera(geometry) {
+
+      geometry.computeBoundingBox();
+
+      const center = new THREE.Vector3();
+
+      geometry.boundingBox.getCenter(center);
+
+      // Centre the model
+      geometry.translate(
+        -center.x,
+        -center.y,
+        -center.z
+      );
+
+      geometry.computeBoundingSphere();
+
+      const radius =
+        geometry.boundingSphere.radius || 1;
+
+      const distance =
+        radius / Math.tan(
+          THREE.MathUtils.degToRad(camera.fov / 2)
+        ) * 1.5;
+
+      camera.position.set(
+        distance * 0.9,
+        distance * 0.6,
+        distance * 1.2
+      );
+
+      camera.near = Math.max(radius / 1000, 0.001);
+
+      camera.far = radius * 100;
+
+      camera.updateProjectionMatrix();
+
+      controls.target.set(0, 0, 0);
+
+      controls.minDistance = radius * 0.5;
+
+      controls.maxDistance = radius * 10;
+
+      controls.update();
+    }
+
+
+    // ---------------------------------
+    // 8. DISPLAY SELECTED MODEL
+    // ---------------------------------
+
+    function loadModel(key) {
+
+      const model = models[key];
+
+      currentModel = key;
+
+      const request = ++currentRequest;
+
+      status.style.display = "flex";
+
+      status.textContent =
+        "Loading " + model.name + "...";
+
+      document.getElementById("fruit-btn")
+        .classList.toggle("active", key === "fruits");
+
+      document.getElementById("best-btn")
+        .classList.toggle("active", key === "best");
+
+
+      loader.load(
+
+        model.path,
+
+        function (geometry) {
+
+          // Ignore outdated requests
+          if (request !== currentRequest) {
+            geometry.dispose();
+            return;
+          }
+
+          if (currentMesh) {
+
+            scene.remove(currentMesh);
+
+            currentMesh.geometry.dispose();
+
+            currentMesh.material.dispose();
+
+            currentMesh = null;
+          }
+
+          // Make sure the model has normals
+          geometry.computeVertexNormals();
+
+          const material = new THREE.MeshStandardMaterial({
+
+            color: 0xd9d2bc,
+
+            roughness: 0.55,
+
+            metalness: 0.05
+
+          });
+
+          currentMesh = new THREE.Mesh(
+            geometry,
+            material
+          );
+
+          scene.add(currentMesh);
+
+          fitCamera(geometry);
+
+          status.style.display = "none";
+
+        },
+
+        undefined,
+
+        function (error) {
+
+          if (request !== currentRequest) return;
+
+          console.error("Model loading error:", error);
+
+          status.style.display = "flex";
+
+          status.textContent =
+            "Could not load " + model.name +
+            ". Please check that the STL file is in the models folder and its filename is correct.";
+
+        }
+
+      );
+
+    }
+
+
+    // ---------------------------------
+    // 9. BUTTON FUNCTIONALITY
+    // ---------------------------------
+
+    document.getElementById("fruit-btn")
+      .addEventListener("click", function () {
+
+        loadModel("fruits");
+
+      });
+
+
+    document.getElementById("best-btn")
+      .addEventListener("click", function () {
+
+        loadModel("best");
+
+      });
+
+
+    document.getElementById("reset-btn")
+      .addEventListener("click", function () {
+
+        if (currentMesh) {
+
+          fitCamera(currentMesh.geometry);
+
+        }
+
+      });
+
+
+    // ---------------------------------
+    // 10. RESPONSIVE WINDOW RESIZING
+    // ---------------------------------
+
+    window.addEventListener("resize", function () {
+
+      const width = container.clientWidth;
+
+      const height = container.clientHeight;
+
+      camera.aspect = width / height;
+
+      camera.updateProjectionMatrix();
+
+      renderer.setSize(width, height);
+
+    });
+
+
+    // ---------------------------------
+    // 11. ANIMATION LOOP
+    // ---------------------------------
+
+    function animate() {
+
+      requestAnimationFrame(animate);
+
+      controls.update();
+
+      renderer.render(scene, camera);
+
+    }
+
+    animate();
+
+
+    // ---------------------------------
+    // 12. LOAD FIRST MODEL
+    // ---------------------------------
+
+    loadModel("fruits");
+
+  </script>
+
+</body>
+</html>
