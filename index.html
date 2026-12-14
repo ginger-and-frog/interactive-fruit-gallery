@@ -5,9 +5,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <title>Interactive 3D Gallery</title>
+  <title>Biffa Project | Interactive Gallery</title>
 
-  <!-- Three.js library -->
+  <!-- Three.js -->
   <script type="importmap">
   {
     "imports": {
@@ -27,7 +27,7 @@
     body {
       background: #000000;
       color: #f3f0e9;
-      font-family: Calibri, Ariel;
+      font-family: Calibri, Arial, sans-serif;
       min-height: 100vh;
     }
 
@@ -44,7 +44,7 @@
     }
 
     h1 {
-      font-family: Calibri, Arial;
+      font-family: Calibri, Arial, sans-serif;
       font-size: clamp(30px, 6vw, 52px);
       font-weight: normal;
       margin-bottom: 12px;
@@ -52,14 +52,18 @@
 
     .subtitle {
       color: #aaa99f;
-      font-size: 13px;
-      line-height: 1.7;
+      font-size: 14px;
+      line-height: 1.8;
+      max-width: 650px;
+      margin: auto;
     }
 
     main {
       width: min(900px, 92%);
       margin: 20px auto 60px;
     }
+
+    /* VIEWER */
 
     .viewer {
       position: relative;
@@ -93,6 +97,26 @@
       height: 100%;
     }
 
+    /* VIDEO PLAYER */
+
+    #video-container {
+      display: none;
+      width: 100%;
+      height: 100%;
+      background: #000000;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #video-container video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #000000;
+    }
+
+    /* LOADING / ERROR MESSAGE */
+
     #status {
       position: absolute;
       inset: 0;
@@ -106,6 +130,8 @@
       pointer-events: none;
       line-height: 1.7;
     }
+
+    /* MODEL AND VIDEO BUTTONS */
 
     .controls {
       display: flex;
@@ -121,7 +147,8 @@
       border: 1px solid #57584d;
       padding: 13px 24px;
       border-radius: 3px;
-      font-size: 11px;
+      font-family: Calibri, Arial, sans-serif;
+      font-size: 12px;
       letter-spacing: 1.5px;
       cursor: pointer;
       transition: 0.2s ease;
@@ -139,18 +166,20 @@
       border-color: #d8d1bb;
     }
 
+    /* RESET BUTTON */
+
     .reset {
       display: block;
       margin: 0 auto;
       padding: 10px 20px;
-      font-size: 10px;
+      font-size: 11px;
     }
 
     .instructions {
       text-align: center;
       margin-top: 35px;
       color: #99998f;
-      font-size: 11px;
+      font-size: 12px;
       line-height: 2;
       letter-spacing: 1px;
     }
@@ -158,13 +187,16 @@
     footer {
       text-align: center;
       padding: 25px;
-      color: #6f7067;
-      font-size: 10px;
+      color: #d2a9a9;
+      font-size: 11px;
       letter-spacing: 2px;
       border-top: 1px solid #303128;
     }
 
+    /* MOBILE */
+
     @media (max-width: 500px) {
+
       header {
         padding-top: 35px;
       }
@@ -176,29 +208,81 @@
 
       button {
         padding: 12px 15px;
+        font-size: 10px;
+      }
+
+      .controls {
+        gap: 8px;
       }
     }
+
   </style>
 </head>
 
 <body>
 
+  <!-- HEADER -->
+
   <header>
 
+    <p class="eyebrow">BIFFA PROJECT</p>
+
+    <h1>Interactive Gallery</h1>
+
     <p class="subtitle">
-      imagine the fruite are like 3 foot tall<br>
-      and also, the large trash bin turned composter is very make-shift and not very good looking, but it is functional and works well for composting
+      Imagine the fruits are around three feet tall.<br>
+      The large trash bin turned composter is very make-shift
+      and not particularly attractive, but it is functional
+      and works well for composting.
     </p>
+
   </header>
+
 
   <main>
 
+    <!-- MAIN VIEWER -->
+
     <div class="viewer">
+
+      <!-- 3D MODEL VIEWER -->
+
       <div id="model-container"></div>
-      <div id="status">Loading your 3D gallery...</div>
+
+      <!-- VIDEO PLAYER -->
+
+      <div id="video-container">
+
+        <video
+          id="project-video"
+          controls
+          muted
+          playsinline
+          preload="metadata"
+        >
+          <source
+            src="models/cat%20and%20apple.mp4"
+            type="video/mp4"
+          >
+
+          Your browser does not support MP4 video.
+        </video>
+
+      </div>
+
+      <!-- STATUS MESSAGE -->
+
+      <div id="status">
+        Loading your interactive gallery...
+      </div>
+
     </div>
 
+
+    <!-- SELECTION BUTTONS -->
+
     <div class="controls">
+
       <button id="fruit-btn" class="active">
         FRUITS MODEL
       </button>
@@ -206,22 +290,41 @@
       <button id="best-btn">
         MODEL BEST
       </button>
+
+      <button id="video-btn">
+        CAT & APPLE VIDEO
+      </button>
+
     </div>
+
+
+    <!-- RESET CAMERA -->
 
     <button class="reset" id="reset-btn">
       ↻ &nbsp; RESET VIEW
     </button>
 
-    <div class="instructions">
-      drag to turn and rotate &nbsp; · &nbsp;
-      scroll to zoom
+
+    <!-- INSTRUCTIONS -->
+
+    <div class="instructions" id="instructions">
+
+      DRAG TO TURN AND ROTATE &nbsp; · &nbsp;
+      SCROLL TO ZOOM
+
     </div>
 
   </main>
 
+
+  <!-- FOOTER -->
+
   <footer>
-    Biffa project
+    BIFFA PROJECT
   </footer>
+
+
+  <!-- THREE.JS SCRIPT -->
 
   <script type="module">
 
@@ -241,8 +344,20 @@
     const container =
       document.getElementById("model-container");
 
+    const videoContainer =
+      document.getElementById("video-container");
+
+    const video =
+      document.getElementById("project-video");
+
     const status =
       document.getElementById("status");
+
+    const instructions =
+      document.getElementById("instructions");
+
+    const resetButton =
+      document.getElementById("reset-btn");
 
     const scene = new THREE.Scene();
 
@@ -352,9 +467,8 @@
 
     let currentRequest = 0;
 
-    let currentModel = null;
-
     const models = {
+
       fruits: {
         name: "Fruits Model",
         path: "models/fruits%20model.stl"
@@ -364,6 +478,7 @@
         name: "Model Best",
         path: "models/model%20best.stl"
       }
+
     };
 
 
@@ -380,6 +495,7 @@
       geometry.boundingBox.getCenter(center);
 
       // Centre the model
+
       geometry.translate(
         -center.x,
         -center.y,
@@ -415,31 +531,77 @@
       controls.maxDistance = radius * 10;
 
       controls.update();
+
     }
 
 
     // ---------------------------------
-    // 8. DISPLAY SELECTED MODEL
+    // 8. UPDATE ACTIVE BUTTON
     // ---------------------------------
 
-    function loadModel(key) {
-
-      const model = models[key];
-
-      currentModel = key;
-
-      const request = ++currentRequest;
-
-      status.style.display = "flex";
-
-      status.textContent =
-        "Loading " + model.name + "...";
+    function updateButtons(key) {
 
       document.getElementById("fruit-btn")
         .classList.toggle("active", key === "fruits");
 
       document.getElementById("best-btn")
         .classList.toggle("active", key === "best");
+
+      document.getElementById("video-btn")
+        .classList.toggle("active", key === "video");
+
+    }
+
+
+    // ---------------------------------
+    // 9. REMOVE CURRENT MODEL
+    // ---------------------------------
+
+    function removeCurrentModel() {
+
+      if (currentMesh) {
+
+        scene.remove(currentMesh);
+
+        currentMesh.geometry.dispose();
+
+        currentMesh.material.dispose();
+
+        currentMesh = null;
+
+      }
+
+    }
+
+
+    // ---------------------------------
+    // 10. DISPLAY SELECTED 3D MODEL
+    // ---------------------------------
+
+    function loadModel(key) {
+
+      const model = models[key];
+
+      const request = ++currentRequest;
+
+      // Stop and hide video
+
+      video.pause();
+
+      videoContainer.style.display = "none";
+
+      container.style.display = "block";
+
+      instructions.style.display = "block";
+
+      resetButton.style.display = "block";
+
+      updateButtons(key);
+
+      status.style.display = "flex";
+
+      status.textContent =
+        "Loading " + model.name + "...";
 
 
       loader.load(
@@ -448,24 +610,20 @@
 
         function (geometry) {
 
-          // Ignore outdated requests
+          // Ignore outdated loading requests
+
           if (request !== currentRequest) {
+
             geometry.dispose();
+
             return;
+
           }
 
-          if (currentMesh) {
+          removeCurrentModel();
 
-            scene.remove(currentMesh);
+          // Calculate normals
 
-            currentMesh.geometry.dispose();
-
-            currentMesh.material.dispose();
-
-            currentMesh = null;
-          }
-
-          // Make sure the model has normals
           geometry.computeVertexNormals();
 
           const material = new THREE.MeshStandardMaterial({
@@ -503,7 +661,7 @@
 
           status.textContent =
             "Could not load " + model.name +
-            ". Please check that the STL file is in the models folder and its filename is correct.";
+            ". Please check that the STL file is in the models folder and the filename is correct.";
 
         }
 
@@ -513,7 +671,67 @@
 
 
     // ---------------------------------
-    // 9. BUTTON FUNCTIONALITY
+    // 11. DISPLAY VIDEO
+    // ---------------------------------
+
+    function showVideo() {
+
+      // Invalidate any unfinished model loading request
+
+      currentRequest++;
+
+      // Remove existing model
+
+      removeCurrentModel();
+
+      // Hide 3D viewer
+
+      container.style.display = "none";
+
+      // Show video
+
+      videoContainer.style.display = "flex";
+
+      // Hide 3D instructions and reset button
+
+      instructions.style.display = "none";
+
+      resetButton.style.display = "none";
+
+      // Hide loading message
+
+      status.style.display = "none";
+
+      // Update active button
+
+      updateButtons("video");
+
+      // Ensure video is muted
+
+      video.muted = true;
+
+      video.volume = 0;
+
+      // Start video from beginning
+
+      video.currentTime = 0;
+
+      // Play video
+
+      video.play().catch(error => {
+
+        console.log(
+          "Video playback requires user interaction:",
+          error
+        );
+
+      });
+
+    }
+
+
+    // ---------------------------------
+    // 12. BUTTON FUNCTIONALITY
     // ---------------------------------
 
     document.getElementById("fruit-btn")
@@ -532,20 +750,31 @@
       });
 
 
-    document.getElementById("reset-btn")
+    document.getElementById("video-btn")
       .addEventListener("click", function () {
 
-        if (currentMesh) {
-
-          fitCamera(currentMesh.geometry);
-
-        }
+        showVideo();
 
       });
 
 
     // ---------------------------------
-    // 10. RESPONSIVE WINDOW RESIZING
+    // 13. RESET CAMERA
+    // ---------------------------------
+
+    resetButton.addEventListener("click", function () {
+
+      if (currentMesh) {
+
+        fitCamera(currentMesh.geometry);
+
+      }
+
+    });
+
+
+    // ---------------------------------
+    // 14. RESPONSIVE WINDOW RESIZING
     // ---------------------------------
 
     window.addEventListener("resize", function () {
@@ -553,6 +782,8 @@
       const width = container.clientWidth;
 
       const height = container.clientHeight;
+
+      if (width === 0 || height === 0) return;
 
       camera.aspect = width / height;
 
@@ -564,7 +795,7 @@
 
 
     // ---------------------------------
-    // 11. ANIMATION LOOP
+    // 15. ANIMATION LOOP
     // ---------------------------------
 
     function animate() {
@@ -581,10 +812,11 @@
 
 
     // ---------------------------------
-    // 12. LOAD FIRST MODEL
+    // 16. LOAD FIRST MODEL
     // ---------------------------------
 
     loadModel("fruits");
+
 
   </script>
 
